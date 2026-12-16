@@ -69,6 +69,50 @@ function validateCurrency(currency: string): { value?: Currency; error?: string 
   return { value: upper as Currency };
 }
 
+/** Pola wiersza jako tekst: z pliku CSV albo z formularza edycji. */
+export interface RowFields {
+  date: string;
+  amount: string;
+  currency: string;
+  category: string;
+  description: string;
+}
+
+export type RowValidation = { ok: true; row: CsvRow } | { ok: false; reasons: string[] };
+
+/**
+ * Walidacja jednego wiersza: wspólna dla importu CSV i edycji transakcji,
+ * więc obie drogi mają dokładnie te same reguły i komunikaty.
+ */
+export function validateRow(fields: RowFields, today: string): RowValidation {
+  const date = fields.date.trim();
+  const category = fields.category.trim();
+  const reasons: string[] = [];
+
+  const dateError = validateDate(date, today);
+  if (dateError) reasons.push(dateError);
+
+  const amount = validateAmount(fields.amount.trim());
+  if (amount.error) reasons.push(amount.error);
+
+  const currency = validateCurrency(fields.currency.trim());
+  if (currency.error) reasons.push(currency.error);
+
+  if (category === '') reasons.push('Kategoria jest wymagana');
+
+  if (reasons.length > 0) return { ok: false, reasons };
+  return {
+    ok: true,
+    row: {
+      date,
+      amount: amount.value!,
+      currency: currency.value!,
+      category,
+      description: fields.description.trim(),
+    },
+  };
+}
+
 export function parseCsv(text: string, today: string): CsvResult {
   const lines = text.replace(/^﻿/, '').split(/\r?\n/);
   const valid: CsvRow[] = [];
@@ -93,32 +137,10 @@ export function parseCsv(text: string, today: string): CsvResult {
       return;
     }
 
-    const [date, amountText, currencyText, category, description] = fields;
-    const reasons: string[] = [];
-
-    const dateError = validateDate(date, today);
-    if (dateError) reasons.push(dateError);
-
-    const amount = validateAmount(amountText);
-    if (amount.error) reasons.push(amount.error);
-
-    const currency = validateCurrency(currencyText);
-    if (currency.error) reasons.push(currency.error);
-
-    if (category === '') reasons.push('Kategoria jest wymagana');
-
-    if (reasons.length > 0) {
-      errors.push({ line, raw, reason: reasons.join('; ') });
-      return;
-    }
-
-    valid.push({
-      date,
-      amount: amount.value!,
-      currency: currency.value!,
-      category,
-      description,
-    });
+    const [date, amount, currency, category, description] = fields;
+    const result = validateRow({ date, amount, currency, category, description }, today);
+    if (result.ok) valid.push(result.row);
+    else errors.push({ line, raw, reason: result.reasons.join('; ') });
   });
 
   return { valid, errors };

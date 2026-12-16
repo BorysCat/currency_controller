@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseCsv } from './csv';
+import { parseCsv, validateRow } from './csv';
 
 const TODAY = '2026-12-16';
 const HEADER = 'date;amount;currency;category;description';
@@ -79,5 +79,27 @@ describe('parseCsv – plik mieszany i nagłówek', () => {
     const r = parseCsv('data;kwota;waluta;kategoria;opis\n2026-12-01;10;PLN;A;', TODAY);
     expect(r.valid).toEqual([]);
     expect(r.errors[0]).toMatchObject({ line: 1, reason: expect.stringMatching(/nagłówek/i) });
+  });
+});
+
+describe('validateRow – wspólna walidacja importu i edycji', () => {
+  const fields = { date: '2026-12-01', amount: '100.00', currency: 'eur', category: ' Podróże ', description: '' };
+
+  it('poprawne pola → wiersz z kwotą w groszach i znormalizowanymi polami', () => {
+    expect(validateRow(fields, TODAY)).toEqual({
+      ok: true,
+      row: { date: '2026-12-01', amount: 10000n, currency: 'EUR', category: 'Podróże', description: '' },
+    });
+  });
+
+  it('błędne pola → lista wszystkich przyczyn', () => {
+    const r = validateRow({ ...fields, date: '2026-12-17', amount: '1,5', category: '' }, TODAY);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.reasons).toHaveLength(3);
+      expect(r.reasons.join(' ')).toMatch(/przyszło/);
+      expect(r.reasons.join(' ')).toMatch(/kwot/i);
+      expect(r.reasons.join(' ')).toMatch(/kategori/i);
+    }
   });
 });
