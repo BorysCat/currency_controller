@@ -17,7 +17,7 @@ export class NbpApiError extends Error {
 }
 
 const API_URL = 'https://api.nbp.pl/api/exchangerates/rates/a';
-const MAX_DAYS_BACK = 7;
+export const MAX_DAYS_BACK = 7;
 const MAX_RANGE_DAYS = 93;
 const TIMEOUT_MS = 10_000;
 
