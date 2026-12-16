@@ -49,6 +49,7 @@ function validateDate(date: string, today: string): string | null {
 
 function validateAmount(amount: string): { value?: bigint; error?: string } {
   if (amount === '') return { error: 'Kwota jest wymagana' };
+  if (/^-\d/.test(amount)) return { error: `Kwota musi być dodatnia: "${amount}"` };
   let value: bigint;
   try {
     value = parseAmount(amount);

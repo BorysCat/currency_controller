@@ -1,30 +1,16 @@
-import { useState, type ChangeEvent } from 'react';
-import { parseCsv, todayLocal } from './lib/csv';
+import { ImportPanel } from './components/ImportPanel';
 import { formatPln } from './lib/money';
 import { useAppState } from './useAppState';
 
-// Szkielet aplikacji (krok 6). Import z podglądem, edycja, budżet i eksport
-// dochodzą w kolejnych krokach.
+// Edycja, budżet i eksport dochodzą w kolejnych krokach.
 function App() {
   const { items, summary, status, importRows, deleteTransaction, retry } = useAppState();
-  const [importInfo, setImportInfo] = useState('');
-
-  async function handleFile(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    const { valid, errors } = parseCsv(await file.text(), todayLocal());
-    importRows(valid);
-    setImportInfo(`Zaimportowano ${valid.length}, pominięto błędnych: ${errors.length}`);
-  }
 
   return (
     <main>
       <h1>Kontroler wydatków walutowych</h1>
 
-      <section>
-        <input type="file" accept=".csv,text/csv" onChange={handleFile} /> {importInfo}
-      </section>
+      <ImportPanel onImport={importRows} />
 
       <section>
         {status.state === 'loading' && <p>Pobieranie kursów NBP…</p>}
