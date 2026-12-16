@@ -59,3 +59,38 @@ h3 {
   font-size: 15px;
   margin: 12px 0 6px;
 }
+
+tr.editing td {
+  background: #fffbe6;
+}
+
+td input,
+td select {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+td input.amount {
+  text-align: right;
+  min-width: 80px;
+}
+
+td.actions {
+  white-space: nowrap;
+}
+
+table.summary {
+  width: auto;
+  min-width: 360px;
+  margin: 8px 0;
+}
+
+.ok {
+  color: #1b7f3a;
+}
+
+input.budget {
+  width: 120px;
+  text-align: right;
+}
