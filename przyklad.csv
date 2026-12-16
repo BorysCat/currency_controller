@@ -1,0 +1,20 @@
+date;amount;currency;category;description
+2026-12-01;100.00;EUR;Podróże;Hotel w Berlinie
+2026-12-02;120.00;PLN;Jedzenie;Zakupy spożywcze
+2026-12-05;45.99;USD;Subskrypcje;Sobota - kurs z piątku 04.12
+2026-12-13;12.50;eur;Jedzenie;Niedziela - kurs z piątku 11.12
+2026-11-11;80.00;USD;Elektronika;Święto - kurs z 10.11
+2026-11-20;250.00;PLN;Mieszkanie;
+2026-10-15;1000;EUR;Podróże;Kwota bez części dziesiętnej
+2026-09-30;0.01;USD;Inne;Najmniejsza kwota
+2026-06-15;19.99;USD;Inne;Poza okresem trybu demo - w demo nierozliczona
+2026-12-03;-15.00;PLN;Jedzenie;Ujemna kwota
+2026-12-03;0;PLN;Jedzenie;Kwota zero
+2026-12-03;10.999;EUR;Jedzenie;Trzy miejsca po przecinku
+2026-12-03;12,50;PLN;Jedzenie;Przecinek zamiast kropki
+2026-12-03;20.00;GBP;Inne;Nieobsługiwana waluta
+2099-12-31;30.00;EUR;Inne;Data z przyszłości
+2026-02-30;10.00;PLN;Inne;Nieistniejąca data
+16.12.2026;10.00;PLN;Inne;Zły format daty
+2026-12-03;10.00;PLN;;Brak kategorii
+2026-12-03;10.00;PLN;Za mało kolumn
