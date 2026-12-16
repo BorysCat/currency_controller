@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseAmount, parseRate, convert, formatPln } from './money';
+import { parseAmount, parseRate, convert, formatPln, formatRate } from './money';
 
 describe('parseAmount', () => {
   it('zamienia tekst na grosze', () => {
@@ -42,5 +42,14 @@ describe('formatPln', () => {
   it('formatuje kwoty ujemne (saldo po przekroczeniu)', () => {
     expect(formatPln(-3235n)).toBe('-32.35');
     expect(formatPln(-5n)).toBe('-0.05');
+  });
+});
+
+describe('formatRate', () => {
+  it('uzupełnia kurs do 4 miejsc, dłuższych nie skraca, PLN bez zmian', () => {
+    expect(formatRate('4.273')).toBe('4.2730');
+    expect(formatRate('4.4522')).toBe('4.4522');
+    expect(formatRate('4.12345')).toBe('4.12345');
+    expect(formatRate('1')).toBe('1');
   });
 });

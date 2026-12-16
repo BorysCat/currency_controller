@@ -29,3 +29,10 @@ export function formatPln(grosze: bigint): string {
   const gr = (abs % 100n).toString().padStart(2, '0');
   return `${sign}${zl}.${gr}`;
 }
+
+/** Kurs do wyświetlenia: co najmniej 4 miejsca po przecinku jak w tabeli NBP ("4.273" -> "4.2730"); PLN "1" bez zmian. */
+export function formatRate(rate: string): string {
+  const [whole, fraction] = rate.split('.');
+  if (fraction === undefined) return rate;
+  return `${whole}.${fraction.padEnd(4, '0')}`;
+}

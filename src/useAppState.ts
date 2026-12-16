@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CsvRow } from './lib/csv';
+import { demoFetch, failingFetch } from './lib/demo';
 import {
   addRates,
   deserialize,
+  emptyRateStore,
   FOREIGN_CURRENCIES,
   missingDates,
   serialize,
@@ -22,6 +24,25 @@ export type FetchStatus =
   | { state: 'error'; message: string };
 
 type FetchJob = { currency: ForeignCurrency; range: { start: string; end: string } };
+
+/** Źródło kursów: prawdziwe API NBP albo tryb demonstracyjny (zapisana odpowiedź NBP lub symulowana awaria). */
+export type RateSource = 'nbp' | 'demo' | 'awaria';
+
+const SOURCE_KEY = 'kontroler-wydatkow:zrodlo-kursow';
+const FETCH_BY_SOURCE: Record<RateSource, typeof fetch> = {
+  nbp: (input, init) => fetch(input, init),
+  demo: demoFetch,
+  awaria: failingFetch,
+};
+
+function loadSource(): RateSource {
+  try {
+    const saved = localStorage.getItem(SOURCE_KEY);
+    return saved === 'demo' || saved === 'awaria' ? saved : 'nbp';
+  } catch {
+    return 'nbp';
+  }
+}
 
 export interface Item {
   tx: Transaction;
@@ -45,7 +66,10 @@ function loadState(): AppState {
 export function useAppState() {
   const [state, setState] = useState<AppState>(loadState);
   const [error, setError] = useState<string | null>(null);
+  const [source, setSourceState] = useState<RateSource>(loadSource);
   const busy = useRef(false);
+  // Zmieniany przy zmianie źródła kursów: wyniki pobierania rozpoczętego wcześniej są odrzucane.
+  const generation = useRef(0);
   // Zwiększany po każdym zakończonym pobieraniu, żeby sprawdzić, czy w międzyczasie
   // (np. przez nowy import) nie pojawiły się kolejne daty do pobrania.
   const [fetchRound, setFetchRound] = useState(0);
@@ -71,21 +95,25 @@ export function useAppState() {
   useEffect(() => {
     if (error !== null || busy.current || jobs.length === 0) return;
     busy.current = true;
+    const gen = generation.current;
+    const fetchFn = FETCH_BY_SOURCE[source];
     (async () => {
       try {
         for (const { currency, range } of jobs) {
-          const rates = await fetchRates(currency, range.start, range.end);
+          const rates = await fetchRates(currency, range.start, range.end, fetchFn);
+          if (generation.current !== gen) return; // źródło kursów zmienione w trakcie
           // Każdy udany zakres zapisujemy od razu, żeby awaria w połowie nie traciła wyników.
           setState((s) => ({ ...s, rates: addRates(s.rates, currency, range, rates) }));
         }
       } catch (e) {
+        if (generation.current !== gen) return;
         setError(e instanceof NbpApiError ? e.message : 'Nieznany błąd pobierania kursów');
       } finally {
         busy.current = false;
         setFetchRound((n) => n + 1);
       }
     })();
-  }, [jobs, error, fetchRound]);
+  }, [jobs, error, fetchRound, source]);
 
   const status: FetchStatus =
     error !== null ? { state: 'error', message: error } : jobs.length > 0 ? { state: 'loading' } : { state: 'idle' };
@@ -117,6 +145,22 @@ export function useAppState() {
     setState((s) => ({ ...s, budget }));
   }, []);
 
+  /**
+   * Zmiana źródła kursów. Pamięć kursów jest czyszczona, żeby kursy (i informacje
+   * „brak notowania”) z jednego źródła nie mieszały się z drugim; wszystko pobiera się od nowa.
+   */
+  const setSource = useCallback((next: RateSource) => {
+    generation.current++;
+    setSourceState(next);
+    setError(null);
+    setState((s) => ({ ...s, rates: emptyRateStore() }));
+    try {
+      localStorage.setItem(SOURCE_KEY, next);
+    } catch {
+      // bez zapisu wyboru: po odświeżeniu wróci domyślne API NBP
+    }
+  }, []);
+
   /** Ponowne pobranie po awarii API. */
   const retry = useCallback(() => setError(null), []);
 
@@ -125,6 +169,8 @@ export function useAppState() {
     summary,
     budget: state.budget,
     status,
+    source,
+    setSource,
     importRows,
     updateTransaction,
     deleteTransaction,

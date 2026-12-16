@@ -102,4 +102,10 @@ describe('validateRow – wspólna walidacja importu i edycji', () => {
       expect(r.reasons.join(' ')).toMatch(/kategori/i);
     }
   });
+
+  it('w edycji odrzuca średnik w kategorii i opisie (separator CSV)', () => {
+    const r = validateRow({ ...fields, category: 'A;B', description: 'x;y' }, TODAY);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reasons.join(' ')).toMatch(/średnik/);
+  });
 });

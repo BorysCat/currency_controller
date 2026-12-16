@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CURRENCIES, todayLocal, validateRow, type CsvRow, type RowFields } from '../lib/csv';
-import { formatPln } from '../lib/money';
+import { formatPln, formatRate } from '../lib/money';
 import type { Transaction } from '../lib/ledger';
 import type { Item } from '../useAppState';
 
@@ -125,7 +125,7 @@ export function TransactionTable({ items, onUpdate, onDelete }: Props) {
               <td>{tx.description}</td>
               {s.status === 'rozliczona' ? (
                 <>
-                  <td className="num">{s.rate}</td>
+                  <td className="num">{formatRate(s.rate)}</td>
                   <td>{s.rateDate}</td>
                   <td className="num">{formatPln(s.pln)}</td>
                   <td>rozliczona</td>

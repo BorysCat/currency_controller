@@ -99,6 +99,9 @@ export function validateRow(fields: RowFields, today: string): RowValidation {
   if (currency.error) reasons.push(currency.error);
 
   if (category === '') reasons.push('Kategoria jest wymagana');
+  // Średnik to separator CSV: w edycji nie może trafić do pól, bo zepsułby eksport.
+  if (category.includes(';')) reasons.push('Kategoria nie może zawierać średnika');
+  if (fields.description.includes(';')) reasons.push('Opis nie może zawierać średnika');
 
   if (reasons.length > 0) return { ok: false, reasons };
   return {
